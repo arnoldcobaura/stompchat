@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Chat STOMP.js</title>
+  <!-- SockJS y STOMP.js (versión global que expone Stomp) -->
+  <script src="https://cdn.jsdelivr.net/npm/sockjs-client/dist/sockjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/stompjs/lib/stomp.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    #messages { list-style-type: none; padding: 0; }
+    #messages li { padding: 5px 0; }
+    #msgInput { width: 300px; padding: 5px; }
+  </style>
+</head>
+<body>
+  <h2>Chat STOMP.js</h2>
+
+  <input type="text" id="msgInput" placeholder="Escribe un mensaje">
+  <button onclick="sendMessage()">Enviar</button>
+
+  <ul id="messages"></ul>
+
+  <script>
+    // URL de tu endpoint Spring Boot STOMP
+    const socketUrl = 'http://localhost:8080/stomp-chat';
+    const socket = new SockJS(socketUrl);
+    const stompClient = Stomp.over(socket);
+
+    // Desactivar debug si quieres
+    stompClient.debug = null;
+
+    // Conexión STOMP
+    stompClient.connect({}, function(frame) {
+      console.log('Conectado al servidor STOMP: ' + frame);
+
+      // Suscribirse al topic /topic/messages
+      stompClient.subscribe('/topic/messages', function(message) {
+        const messagesList = document.getElementById('messages');
+        const li = document.createElement('li');
+        li.textContent = message.body;
+        messagesList.appendChild(li);
+      });
+    }, function(error) {
+      console.error('Error de conexión STOMP:', error);
+    });
+
+    // Función para enviar mensaje
+    function sendMessage() {
+      const input = document.getElementById('msgInput');
+      const msg = input.value.trim();
+      if(msg && stompClient.connected) {
+        stompClient.send('/app/chat', {}, msg);
+        input.value = '';
+      }
+    }
+  </script>
+</body>
+</html>
